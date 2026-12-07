@@ -36,6 +36,13 @@ function assemble_datestring() {
 	return now.getFullYear().toString()+"-"+(m.length-1?m:"0"+m)+"-"+(d.length-1?d:"0"+d);
 }
 
+//convert a botb pacific daylight time string that looks like this:
+//YYYY-MM-DD hh-mm-ss
+//into a unix timestamp (in milliseconds)
+function pdt_to_epoch(pdt) {
+	return Date.parse( pdt.slice(0,10)+"T"+pdt.slice(11,19)+".000-08:00" );
+}
+
 function clockstring(h,m) {
 	let h2 = h.toString();
 	h2 = (h2.length-1)?h2:"0"+h2;
@@ -415,7 +422,7 @@ window.addEventListener('DOMContentLoaded', (event) => {
 		
 		//the list needs to be sorted by start time so the inbetween-free-time calculation (at the end)
 		//works properly. also means function mutates battles_list.
-		battles_list.sort( (a,b) => (a["period_data"][0]["start"] - b["period_data"][0]["start"]) );
+		battles_list.sort( (a,b) => ( pdt_to_epoch(a["start"]) - pdt_to_epoch(b["start"]) ) );
 		
 		let lastet = 0;
 		
@@ -431,8 +438,8 @@ window.addEventListener('DOMContentLoaded', (event) => {
 			let cl = i%2?"battle newbattle1":"battle newbattle2";
 			if (old) cl = i%2?"battle oldbattle1":"battle oldbattle2";
 			
-			st = new Date(battles_list[i]["period_data"][0]["start"]*1000);
-			et = new Date(battles_list[i]["period_data"][0]["end"]*1000);
+			st = new Date( pdt_to_epoch(battles_list[i]["start"]) );
+			et = new Date( pdt_to_epoch(battles_list[i]["end"]  ) - 86400000 ); //subtract the default voting period of 24 hours
 			
 			let now = new Date();
 			
